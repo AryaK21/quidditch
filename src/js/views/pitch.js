@@ -177,6 +177,8 @@ async function evaluateMultiplayer(match) {
 // ─────────────────────────────────────────────────────────────────
 function onHoopClick(hoop) {
   if (isAnimating) return;
+  playSwooshSound();
+  flashHoop(hoop, 'selected');
   if (isBotMatch) {
     handleBotHoopClick(hoop);
   } else {
@@ -208,10 +210,10 @@ function handleBotHoopClick(hoop) {
   if (amIAttacker) {
     match.turn.attackerChoice = hoop;
     renderUI(match);
-    setInstruction(`🏐 Shot at <b>${hoop.toUpperCase()}</b> locked! Keeper responding...`);
+    setInstruction(`⚡ Shot at <b>${hoop.toUpperCase()}</b> locked! Keeper responding...`);
 
-    // Bot (defender) responds after short delay
-    const delay = 600 + Math.random() * 600;
+    // Bot (defender) responds quickly for high reactivity
+    const delay = 150;
     setTimeout(() => {
       if (!localMatch || localMatch.status !== 'in_progress') return;
       localMatch.turn.defenderChoice = randomHoop();
@@ -223,11 +225,10 @@ function handleBotHoopClick(hoop) {
     renderUI(match);
     setInstruction(`🛡 Blocking <b>${hoop.toUpperCase()}</b>! Waiting for attacker...`);
 
-    // Check if bot attacker already chose (it should have)
+    // Check if bot attacker already chose
     if (match.turn.attackerChoice) {
       resolveLocalTurn(match);
     }
-    // else: we wait for bot to pick (handled by scheduleBotMove)
   }
 }
 
@@ -244,7 +245,7 @@ function scheduleBotMove(match) {
   if (match.attackerId !== botTeam.id) return;
   if (match.turn?.attackerChoice) return; // already picked
 
-  const delay = 900 + Math.random() * 700;
+  const delay = 250;
   setTimeout(() => {
     if (!localMatch || localMatch.status !== 'in_progress') return;
     if (localMatch.attackerId !== botTeam.id) return; // role changed
@@ -252,13 +253,10 @@ function scheduleBotMove(match) {
 
     localMatch.turn.attackerChoice = randomHoop();
     renderUI(localMatch);
-    setInstruction(`🤖 Bot is shooting...`);
 
-    // Now wait for human defender — if no human (shouldn't happen), auto-resolve
     if (localMatch.turn.defenderChoice) {
       resolveLocalTurn(localMatch);
     }
-    // else: human will click a hoop, which calls handleBotHoopClick → resolveLocalTurn
   }, delay);
 }
 
@@ -287,8 +285,8 @@ function resolveLocalTurn(match) {
       match.winnerId = match.teamB.id;
     }
 
-    // Write updated score / status to DB if it's a persisted match (e.g. tournament)
-    if (match.id && !match.id.startsWith('bot_')) {
+    // Always write updated score / status to DB so re-read never resets score to 0
+    if (match.id) {
       await writeToPath(`matches/${match.id}`, match);
     }
 
@@ -315,7 +313,7 @@ function resolveLocalTurn(match) {
     match.turn = { attackerChoice: null, defenderChoice: null, sequence: seq, evaluatedSequence: 0 };
     roundNumber++;
 
-    if (match.id && !match.id.startsWith('bot_')) {
+    if (match.id) {
       await writeToPath(`matches/${match.id}`, match);
     }
 
@@ -794,6 +792,20 @@ function playGoalSound() {
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
     osc.connect(gain); gain.connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.55);
+  } catch (_) {}
+}
+
+function playSwooshSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(600, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.16);
   } catch (_) {}
 }
 
