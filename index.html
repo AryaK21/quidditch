@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quidditch Penalty Shootout - 1v1 Multiplayer</title>
+  <meta name="description" content="Real-time 1v1 multiplayer Quidditch penalty shootout game." />
+
+  <!-- Preload video background assets for zero-lag playlist playback -->
+  <link rel="preload" href="/hero-bg.mp4" as="video" type="video/mp4" />
+  <link rel="preload" href="/hero-bg-2.mp4" as="video" type="video/mp4" />
+
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+
+<body>
+  <!-- DUAL VIDEO SEQUENTIAL PLAYLIST LAYER -->
+  <div class="bg-video-wrapper">
+    <video class="bg-hero-video active" id="bg-hero-video-1" muted playsinline preload="auto">
+      <source src="/hero-bg.mp4" type="video/mp4" />
+    </video>
+    <video class="bg-hero-video" id="bg-hero-video-2" muted playsinline preload="auto">
+      <source src="/hero-bg-2.mp4" type="video/mp4" />
+    </video>
+    <div class="hero-video-overlay"></div>
+  </div>
+
+  <!-- Toast Notifications Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <div id="app">
+    <!-- MINIMAL GOLDEN HEADER -->
+    <header class="app-header">
+      <div class="logo-container" id="header-snitch-logo" title="Admin Settings">
+        <svg class="snitch-icon" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="18" fill="url(#snitchGold)" stroke="#fef08a" stroke-width="2" />
+          <path d="M 32 50 Q 10 30 2 10 Q 25 25 34 42 Z" fill="url(#wingGrad1)" opacity="0.95" />
+          <path d="M 68 50 Q 90 30 98 10 Q 75 25 66 42 Z" fill="url(#wingGrad2)" opacity="0.95" />
+          <defs>
+            <radialGradient id="snitchGold" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="60%" stop-color="#fbbf24" />
+              <stop offset="100%" stop-color="#b45309" />
+            </radialGradient>
+            <linearGradient id="wingGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+              <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.3" />
+            </linearGradient>
+            <linearGradient id="wingGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+              <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.3" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <button class="btn-secondary" id="header-btn-leave-match"
+          style="display: none; font-size: 0.85rem; padding: 0.4rem 0.85rem;">
+          Leave Match
+        </button>
+        <button class="btn-icon" id="header-btn-admin" title="Admin Settings" aria-label="Admin Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1. HERO LANDING VIEW -->
+    <main id="view-landing" class="view-panel active">
+      <div class="esports-hero-container">
+        <!-- Huge Italicized Golden Title -->
+        <h1 class="esports-hero-title">
+          <span class="title-line-1">QUIDDITCH</span>
+          <span class="title-line-2">SHOOTOUT</span>
+        </h1>
+
+        <!-- Direct Hero Floating UI Controls (No Panel Wrapper) -->
+        <div class="esports-hero-controls">
+          <div class="form-group" style="margin-bottom: 1.25rem; width: 100%;">
+            <label for="input-team-name" class="form-label"
+              style="text-align: center; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);">YOUR TEAM NAME</label>
+            <input type="text" id="input-team-name" class="esports-input-field" placeholder="e.g. Gryffindor Lions"
+              maxlength="24" autocomplete="off" spellcheck="false" style="text-align: center;" />
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="quick-match-btn-grid">
+            <button id="btn-create-quick-room" class="esports-btn-join btn-gold-gradient">
+              <span>Create Room</span>
+            </button>
+            <button id="btn-open-join-modal" class="esports-btn-join btn-glass-border">
+              <span>Join Room</span>
+            </button>
+          </div>
+
+          <!-- Tournament Lobby Trigger -->
+          <div style="margin-top: 1rem; text-align: center; width: 100%;">
+            <button id="btn-join-tournament" class="btn-secondary btn-glass-tournament"
+              style="width: 100%; font-size: 0.95rem;">
+              Join Knockout Tournament Lobby
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 2. WAITING ROOM VIEW (TOURNAMENT) -->
+    <main id="view-waiting" class="view-panel">
+      <div class="glass-card waiting-container">
+        <div class="waiting-header">
+          <h2 style="font-family: var(--font-title); font-size: 2rem; color: var(--gold-light);">Tournament Waiting Room
+          </h2>
+          <div class="pulsing-orb-status">
+            <span class="dot-pulse"></span>
+            <span>Waiting for Admin to start the tournament...</span>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+          <h3 style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted);">
+            Registered Teams</h3>
+          <span class="badge badge-gold" id="waiting-team-count">0 Teams Registered</span>
+        </div>
+
+        <div class="team-grid" id="waiting-team-grid">
+          <!-- Dynamic Team Badges -->
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. TOURNAMENT BRACKET VIEW -->
+    <main id="view-bracket" class="view-panel">
+      <div class="bracket-view-container">
+        <!-- Easter Egg: Hidden Interactive White Dove -->
+        <div id="easter-egg-dove" class="easter-egg-dove" title="Magical Dove (Click me!)">
+          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 20 60 C 10 50 15 30 35 35 C 45 20 70 20 80 40 C 90 45 95 65 75 75 C 60 85 30 80 20 60 Z"
+              fill="#ffffff" opacity="0.95" />
+            <path d="M 35 35 Q 10 15 5 30 Q 25 45 35 35 Z" fill="#f8fafc" />
+            <circle cx="72" cy="38" r="2.5" fill="#070a14" />
+            <path d="M 80 40 L 92 42 L 80 47 Z" fill="#fbbf24" />
+          </svg>
+        </div>
+
+        <div class="bracket-header">
+          <div>
+            <h2 style="font-family: var(--font-title); font-size: 2rem; color: var(--gold-light);">Knockout Bracket</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Single elimination matches. Click on your active
+              match to play!</p>
+          </div>
+          <div>
+            <button class="btn-secondary" id="btn-refresh-bracket">Sync Bracket</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Champion Banner -->
+        <div id="champion-banner" style="display: none;"></div>
+
+        <!-- Visual Bracket Tree -->
+        <div class="bracket-wrapper">
+          <div class="bracket-tree" id="bracket-tree">
+            <!-- Dynamic Bracket Tree Nodes -->
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 4. MATCH VIEW (CORE 1V1 PITCH GAME) -->
+    <main id="view-pitch" class="view-panel">
+      <div class="pitch-container">
+
+        <!-- Scoreboard Header -->
+        <div class="pitch-scoreboard">
+          <div class="score-team score-team--a">
+            <div class="score-team-name" id="pitch-team-a-name">Team A</div>
+            <span class="score-role-badge role-chaser" id="pitch-team-a-role">Chaser</span>
+            <div class="score-number" id="pitch-team-a-score">0</div>
+          </div>
+
+          <div class="score-vs-center">
+            <div class="score-vs-label">FIRST TO</div>
+            <div class="score-vs-number">5</div>
+            <div class="score-vs-label">GOALS</div>
+            <div class="round-counter" id="round-counter">Round 1</div>
+          </div>
+
+          <div class="score-team score-team--b">
+            <div class="score-team-name" id="pitch-team-b-name">Team B</div>
+            <span class="score-role-badge role-keeper" id="pitch-team-b-role">Keeper</span>
+            <div class="score-number" id="pitch-team-b-score">0</div>
+          </div>
+        </div>
+
+        <!-- Interactive Quidditch Pitch Canvas Area -->
+        <div class="quidditch-pitch">
+          <!-- Stadium atmosphere layers -->
+          <div class="pitch-grass-lines"></div>
+          <div class="pitch-stadium-towers">
+            <div class="stadium-tower tower-left"></div>
+            <div class="stadium-tower tower-right"></div>
+          </div>
+
+          <!-- Floating Golden Snitch Prop -->
+          <div class="floating-snitch-prop" title="Golden Snitch">
+            <svg viewBox="0 0 100 100" fill="none" class="snitch-prop-svg">
+              <circle cx="50" cy="50" r="14" fill="url(#snitchBodyGold)" stroke="#fef08a" stroke-width="1.5"/>
+              <path class="snitch-wing wing-l" d="M 36 50 Q 10 25 2 5 Q 22 20 34 40 Z" fill="url(#snitchWing1)" opacity="0.9"/>
+              <path class="snitch-wing wing-r" d="M 64 50 Q 90 25 98 5 Q 78 20 66 40 Z" fill="url(#snitchWing2)" opacity="0.9"/>
+              <defs>
+                <radialGradient id="snitchBodyGold" cx="40%" cy="40%" r="60%">
+                  <stop offset="0%" stop-color="#fff59d"/>
+                  <stop offset="50%" stop-color="#fbbf24"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </radialGradient>
+                <linearGradient id="snitchWing1" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                  <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.2"/>
+                </linearGradient>
+                <linearGradient id="snitchWing2" x1="100%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                  <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.2"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Result Announcement Banner -->
+          <div class="result-banner" id="result-banner"></div>
+
+          <!-- Target Hoops -->
+          <div class="hoops-container">
+            <div class="hoop-wrapper hoop-left" id="hoop-wrapper-left">
+              <div class="hoop-ring">
+                <div class="hoop-net"></div>
+              </div>
+              <div class="hoop-pole"></div>
+              <div class="hoop-label">LEFT</div>
+            </div>
+
+            <div class="hoop-wrapper hoop-center" id="hoop-wrapper-center">
+              <div class="hoop-ring">
+                <div class="hoop-net"></div>
+              </div>
+              <div class="hoop-pole"></div>
+              <div class="hoop-label">CENTER</div>
+            </div>
+
+            <div class="hoop-wrapper hoop-right" id="hoop-wrapper-right">
+              <div class="hoop-ring">
+                <div class="hoop-net"></div>
+              </div>
+              <div class="hoop-pole"></div>
+              <div class="hoop-label">RIGHT</div>
+            </div>
+          </div>
+
+          <!-- Animated Keeper Sprite -->
+          <div class="keeper-sprite" id="keeper-sprite">
+            <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="15" y="60" width="90" height="5" rx="2.5" fill="#582f0e" stroke="#7f4f24" stroke-width="1" transform="rotate(-12 60 60)"/>
+              <polygon points="90,52 118,42 114,75 88,64" fill="url(#broomTailGrad)"/>
+              <rect x="88" y="55" width="4" height="10" fill="#fbbf24" transform="rotate(-12 60 60)"/>
+              <path d="M 45 42 C 30 48 20 65 25 80 C 40 75 52 68 55 58 Z" fill="#0284c7" opacity="0.85"/>
+              <path d="M 46 40 C 46 40 58 35 68 42 L 62 68 L 48 66 Z" fill="#0369a1"/>
+              <circle cx="56" cy="30" r="11" fill="#78350f" stroke="#fbbf24" stroke-width="1.5"/>
+              <ellipse cx="58" cy="30" rx="6" ry="3.5" fill="#fef08a" opacity="0.9"/>
+              <path d="M 52 42 L 35 28 L 28 32" stroke="#d97706" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="26" cy="33" r="5" fill="#fbbf24"/>
+              <defs>
+                <linearGradient id="broomTailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#b45309"/>
+                  <stop offset="60%" stop-color="#d97706"/>
+                  <stop offset="100%" stop-color="#78350f"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Animated Quaffle Ball Sprite -->
+          <div class="quaffle-ball" id="quaffle-ball">
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="50" cy="50" r="44" fill="url(#quaffle3DGrad)" stroke="#450a0a" stroke-width="3"/>
+              <path d="M 24 32 C 36 20 64 20 76 32 C 60 48 40 48 24 32 Z" fill="#7f1d1d" opacity="0.6"/>
+              <path d="M 24 68 C 36 80 64 80 76 68 C 60 52 40 52 24 68 Z" fill="#7f1d1d" opacity="0.6"/>
+              <circle cx="36" cy="36" r="6" fill="#78350f" opacity="0.4"/>
+              <circle cx="64" cy="40" r="5" fill="#78350f" opacity="0.4"/>
+              <circle cx="50" cy="64" r="6.5" fill="#78350f" opacity="0.4"/>
+              <ellipse cx="38" cy="28" rx="10" ry="5" fill="#ffffff" opacity="0.25" transform="rotate(-30 38 28)"/>
+              <defs>
+                <radialGradient id="quaffle3DGrad" cx="30%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#f87171"/>
+                  <stop offset="40%" stop-color="#dc2626"/>
+                  <stop offset="80%" stop-color="#991b1b"/>
+                  <stop offset="100%" stop-color="#450a0a"/>
+                </radialGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Role Action Panel (Chaser / Keeper) -->
+        <div class="role-action-panel" id="role-action-panel">
+
+          <!-- Timer + Instruction Row -->
+          <div class="action-panel-header">
+            <div class="turn-timer-wrap">
+              <svg class="timer-ring-svg" viewBox="0 0 44 44">
+                <circle class="timer-ring-bg" cx="22" cy="22" r="18"/>
+                <circle class="timer-ring-progress" id="timer-ring-progress" cx="22" cy="22" r="18"
+                  stroke-dasharray="113.1" stroke-dashoffset="0"/>
+              </svg>
+              <span class="timer-number" id="pitch-timer">10</span>
+            </div>
+            <div class="turn-instruction" id="pitch-turn-instruction">
+              <b>YOUR TURN: CHASER</b> — Pick a hoop to shoot!
+            </div>
+          </div>
+
+          <!-- Hoop Selection Buttons -->
+          <div class="hoop-buttons-grid" id="hoop-buttons-grid">
+            <button class="btn-hoop-select" id="btn-select-left">
+              <span class="hoop-btn-icon">⬅</span>
+              <span class="hoop-btn-label">LEFT HOOP</span>
+            </button>
+            <button class="btn-hoop-select" id="btn-select-center">
+              <span class="hoop-btn-icon">⬆</span>
+              <span class="hoop-btn-label">CENTER HOOP</span>
+            </button>
+            <button class="btn-hoop-select" id="btn-select-right">
+              <span class="hoop-btn-icon">➡</span>
+              <span class="hoop-btn-label">RIGHT HOOP</span>
+            </button>
+          </div>
+
+          <!-- Footer Row -->
+          <div class="action-panel-footer">
+            <button class="btn-secondary" id="btn-back-to-bracket" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+              ← Leave Match
+            </button>
+          </div>
+        </div>
+
+        <!-- Round History Log -->
+        <div class="round-history-panel" id="round-history-panel">
+          <div class="round-history-title">Round History</div>
+          <div class="round-history-list" id="round-history-list">
+            <span class="round-history-empty">No rounds played yet.</span>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- QUICK MATCH CREATED ROOM MODAL -->
+  <div class="modal-overlay" id="quick-room-modal">
+    <div class="modal-content" style="text-align: center; max-width: 480px;">
+      <h3 class="modal-title" style="margin-bottom: 0.5rem;">Quick Match Room Created</h3>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">Share this Room Code with your opponent to play 1v1 right now!</p>
+
+      <div class="room-code-display" id="modal-room-code-display">
+        Q-0000
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: center; margin-bottom: 1.25rem;">
+        <button class="btn-secondary" id="btn-copy-room-code">
+          Copy Code
+        </button>
+        <button class="btn-secondary" id="btn-copy-room-link">
+          Copy Share Link
+        </button>
+      </div>
+
+      <div class="pulsing-orb-status" style="margin-bottom: 1.25rem;">
+        <span class="dot-pulse"></span>
+        <span>Waiting for Opponent to join room...</span>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; flex-direction: column;">
+        <button class="btn-primary" id="btn-start-bot-match" style="width: 100%; font-size: 0.95rem;">
+          Play vs AI Keeper Bot
+        </button>
+        <button class="btn-danger" id="btn-cancel-quick-room" style="width: 100%; font-size: 0.9rem;">
+          Cancel Room
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JOIN QUICK MATCH ROOM MODAL -->
+  <div class="modal-overlay" id="join-room-modal">
+    <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Join Quick Match</h3>
+        <button class="btn-icon" id="join-modal-close">✕</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+        <div>
+          <label for="input-room-code-join" class="form-label">Enter Room Code</label>
+          <input type="text" id="input-room-code-join" class="esports-input-field" placeholder="e.g. Q-8492"
+            maxlength="10" autocomplete="off"
+            style="text-transform: uppercase; font-size: 1.25rem; text-align: center; letter-spacing: 0.15em;" />
+        </div>
+
+        <button id="btn-confirm-join-room" class="btn-primary" style="width: 100%;">
+          Join
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD MODAL -->
+  <div class="modal-overlay" id="admin-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Tournament Admin Dashboard</h3>
+        <button class="btn-icon" id="admin-modal-close">✕</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+        <div>
+          <label class="form-label">Tournament Controls</label>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+            <button class="btn-primary" id="admin-btn-start-tournament" style="flex: 1;">
+              Generate Bracket & Start Tournament
+            </button>
+            <button class="btn-danger" id="admin-btn-reset">
+              Reset Tournament
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label">Quick Test Bot Generator</label>
+          <div style="display: flex; gap: 0.75rem;">
+            <button class="btn-secondary" id="admin-btn-add-bots-4" style="flex: 1;">
+              Add 4 Bot Teams
+            </button>
+            <button class="btn-secondary" id="admin-btn-add-bots-8" style="flex: 1;">
+              Add 8 Bot Teams
+            </button>
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 1rem;">
+          <label class="form-label">Firebase Realtime DB Settings (Optional Cloud Sync)</label>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+            By default, instant cross-tab BroadcastChannel sync is active for local testing! Enter your Firebase project
+            keys below to connect to live Cloud Database.
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <input type="text" id="fb-input-dburl" class="input-magical"
+              placeholder="Database URL: https://your-app-rtdb.firebaseio.com" style="font-size: 0.85rem;" />
+            <input type="text" id="fb-input-apikey" class="input-magical" placeholder="API Key"
+              style="font-size: 0.85rem;" />
+            <input type="text" id="fb-input-projectid" class="input-magical" placeholder="Project ID"
+              style="font-size: 0.85rem;" />
+            <button class="btn-secondary" id="admin-btn-save-firebase" style="margin-top: 0.25rem;">
+              Save & Reconnect Firebase
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/js/main.js"></script>
+</body>
+
+</html>
