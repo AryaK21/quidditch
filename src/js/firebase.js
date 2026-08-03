@@ -159,7 +159,7 @@ const mockDB = new LocalMockDB();
 export function initFirebase(customConfig = null) {
   const config = customConfig || getStoredConfig();
   try {
-    if (config && config.databaseURL && !config.databaseURL.includes("quidditch-penalty-shootout-default-rtdb")) {
+    if (config && config.databaseURL && config.databaseURL.startsWith("https://")) {
       const app = initializeApp(config);
       db = getDatabase(app);
       useFirebaseReal = true;
@@ -183,16 +183,16 @@ export function getStoredConfig() {
   const raw = localStorage.getItem('quidditch_firebase_config');
   if (raw) return JSON.parse(raw);
 
-  const envDbUrl = import.meta.env.VITE_FIREBASE_DATABASE_URL;
-  if (envDbUrl) {
+  const envDbUrl = (import.meta.env.VITE_FIREBASE_DATABASE_URL || import.meta.env.VITE_FIREBASE_DB_URL || '').trim();
+  if (envDbUrl && envDbUrl.startsWith('https://')) {
     return {
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDemoConfigKey",
-      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
+      apiKey: (import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDemoConfigKey").trim(),
+      authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "").trim(),
       databaseURL: envDbUrl,
-      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
-      appId: import.meta.env.VITE_FIREBASE_APP_ID || ""
+      projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID || "").trim(),
+      storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "").trim(),
+      messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "").trim(),
+      appId: (import.meta.env.VITE_FIREBASE_APP_ID || "").trim()
     };
   }
   return null;
