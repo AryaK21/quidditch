@@ -181,7 +181,21 @@ export function saveCustomConfig(config) {
 
 export function getStoredConfig() {
   const raw = localStorage.getItem('quidditch_firebase_config');
-  return raw ? JSON.parse(raw) : null;
+  if (raw) return JSON.parse(raw);
+
+  const envDbUrl = import.meta.env.VITE_FIREBASE_DATABASE_URL;
+  if (envDbUrl) {
+    return {
+      apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDemoConfigKey",
+      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
+      databaseURL: envDbUrl,
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
+      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
+      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+      appId: import.meta.env.VITE_FIREBASE_APP_ID || ""
+    };
+  }
+  return null;
 }
 
 // Database Abstraction Layer API
