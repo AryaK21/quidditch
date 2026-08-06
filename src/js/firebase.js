@@ -145,10 +145,20 @@ class LocalMockDB {
     if (this.listeners.has(path)) {
       this.listeners.get(path).forEach(cb => cb(value));
     }
-    // Also trigger parent path listeners if child path changes
+    // Also trigger parent path listeners if child path changes.
+    // Debounced per-listenerPath to avoid duplicate rapid-fire calls when
+    // multiple child writes happen in quick succession (e.g. attackerChoice
+    // then defenderChoice both trigger the parent match listener).
+    if (!this._debounceTimers) this._debounceTimers = new Map();
     this.listeners.forEach((set, listenerPath) => {
       if (path.startsWith(listenerPath) && path !== listenerPath) {
-        this.getVal(listenerPath).then(val => set.forEach(cb => cb(val)));
+        if (this._debounceTimers.has(listenerPath)) {
+          clearTimeout(this._debounceTimers.get(listenerPath));
+        }
+        this._debounceTimers.set(listenerPath, setTimeout(() => {
+          this._debounceTimers.delete(listenerPath);
+          this.getVal(listenerPath).then(val => set.forEach(cb => cb(val)));
+        }, 16)); // one animation frame — collapses burst writes into a single callback
       }
     });
   }

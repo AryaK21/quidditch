@@ -18,10 +18,12 @@ let isBotMatch = false;
 // Multiplayer DB subscription
 let activeUnsub = null;
 let lastProcessedSeq = 0;
+let lastAnimatedSeq = 0;   // prevents double-animation on same turn
 let isEvaluating = false;
 
 // UI state
 let isAnimating = false;
+let confettiShownForMatch = false;  // prevents win-confetti firing twice
 let timerInterval = null;
 let timerSeconds = TURN_DURATION;
 let lastTimerSeq = -1;
@@ -102,13 +104,17 @@ function onDbMatchUpdate(data) {
   renderUI(data);
 
   const turn = data.turn || {};
+  const seq = turn.sequence || 0;
+
+  // Only animate once per turn sequence — guard against rapid multi-fire
   if (
     turn.attackerChoice &&
     turn.defenderChoice &&
-    turn.sequence !== lastProcessedSeq &&
+    seq !== lastAnimatedSeq &&
     !isAnimating
   ) {
-    lastProcessedSeq = turn.sequence;
+    lastAnimatedSeq = seq;
+    lastProcessedSeq = seq;
     runAnimation(turn.attackerChoice, turn.defenderChoice, data, () => evaluateMultiplayer(data));
   }
 }
@@ -293,9 +299,13 @@ function resolveLocalTurn(match) {
     if (match.status === 'completed') {
       localMatch = match;
       renderUI(match);
-      confetti({ particleCount: 200, spread: 110, origin: { y: 0.4 } });
-      const winnerName = match.winnerId === match.teamA.id ? match.teamA.name : match.teamB.name;
-      showToast(`🏆 ${escHtml(winnerName)} WINS the match!`, 5000);
+      // Fire win confetti only once per match
+      if (!confettiShownForMatch) {
+        confettiShownForMatch = true;
+        confetti({ particleCount: 200, spread: 110, origin: { y: 0.4 } });
+        const winnerName = match.winnerId === match.teamA.id ? match.teamA.name : match.teamB.name;
+        showToast(`🏆 ${escHtml(winnerName)} WINS the match!`, 5000);
+      }
 
       if (match.id && !match.id.startsWith('bot_')) {
         await advanceWinnerInBracket(match.id, match.winnerId);
@@ -439,6 +449,13 @@ function renderRolePanel(match) {
       : `<b>MATCH OVER</b> — ${escHtml(winnerName)} wins ${match.teamA.score} – ${match.teamB.score}`
     );
     disableButtons();
+    // Fire win confetti exactly once for multiplayer (bot match handles this in resolveLocalTurn)
+    if (!isBotMatch && !confettiShownForMatch) {
+      confettiShownForMatch = true;
+      confetti({ particleCount: 200, spread: 110, origin: { y: 0.4 } });
+      if (iWon) showToast(`🏆 YOU WIN! ${escHtml(winnerName)} WINS the match!`, 5000);
+      else showToast(`Match over — ${escHtml(winnerName)} wins!`, 4000);
+    }
     return;
   }
 
@@ -510,6 +527,8 @@ function runAnimation(attackerChoice, defenderChoice, match, onDone) {
   keeper.classList.add(`dive-${defenderChoice}`);
 
   const isGoal = attackerChoice !== defenderChoice;
+  // Snapshot sequence at animation start to guard against duplicate confetti
+  const animSeqSnapshot = match.turn?.sequence || 0;
 
   setTimeout(() => {
     flashHoop(attackerChoice, isGoal ? 'goal' : 'save');
@@ -520,7 +539,10 @@ function runAnimation(attackerChoice, defenderChoice, match, onDone) {
         banner.innerHTML = `<div class="banner-text-goal">⚽ GOAL! ${escHtml(scoringTeamName).toUpperCase()}</div>`;
         banner.classList.add('show');
         playGoalSound();
-        confetti({ particleCount: 80, spread: 80, origin: { y: 0.55 } });
+        // Only fire confetti if this sequence hasn't already fired it
+        if (animSeqSnapshot === (localMatch?.turn?.sequence || animSeqSnapshot)) {
+          confetti({ particleCount: 80, spread: 80, origin: { y: 0.55 } });
+        }
       } else {
         banner.innerHTML = `<div class="banner-text-save">🛡 SAVED!</div>`;
         banner.classList.add('show');
@@ -767,6 +789,8 @@ function resetState() {
   isAnimating = false;
   isEvaluating = false;
   lastProcessedSeq = 0;
+  lastAnimatedSeq = 0;
+  confettiShownForMatch = false;
   lastTimerSeq = -1;
   roundNumber = 1;
   roundHistory = [];
